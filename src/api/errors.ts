@@ -1,82 +1,72 @@
-import type { Request, Response, NextFunction} from "express";
+import type { Request, Response, NextFunction } from "express";
 
-export class badInput extends Error {
-  code: number;
+type ErrorCode = 400 | 401 | 403 | 404 | 409 | 500;
 
-  constructor(message: string, code: number) {
+export class ApiError extends Error {
+  code: ErrorCode;
+
+  constructor(message: string, code: ErrorCode) {
     super(message);
     this.code = code;
+    this.name = new.target.name;
+    Object.setPrototypeOf(this, new.target.prototype);
   }
 }
 
-export class unregisteredUser extends Error {
-  code: number;
+function sendErrorResponse(res: Response, code: ErrorCode, message: string) {
+  res.status(code).json({ message });
+}
 
-  constructor(message: string, code: number) {
-    super(message);
-    this.code = code;
+function isJsonParseError(err: Error) {
+  return err instanceof SyntaxError && "status" in err && err.status === 400;
+}
+
+function isPostgresError(err: Error): err is Error & { code: string } {
+  return "code" in err && typeof err.code === "string";
+}
+
+export class badInput extends ApiError {
+  constructor(message: string, code: ErrorCode) {
+    super(message, code);
   }
 }
 
-export class nonSafeEnviornment extends Error {
-  code: number;
-
-  constructor(message: string, code: number) {
-    super(message);
-    this.code = code;
+export class unregisteredUser extends ApiError {
+  constructor(message: string, code: ErrorCode) {
+    super(message, code);
   }
 }
 
-export class jwtError extends Error {
-  code: number;
-
-  constructor(message: string, code: number) {
-    super(message);
-    this.code = code;
+export class nonSafeEnviornment extends ApiError {
+  constructor(message: string, code: ErrorCode) {
+    super(message, code);
   }
 }
 
+export class jwtError extends ApiError {
+  constructor(message: string, code: ErrorCode) {
+    super(message, code);
+  }
+}
 
-export function errorHandeler(
+export function errorHandler(
   err: Error,
   req: Request,
   res: Response,
-  next: NextFunction
-
+  next: NextFunction,
 ) {
-
-    if (err instanceof badInput) {
-
-     const jsonAnswer = JSON.stringify({ message: err.message});
-
-     res.header("Content-Type", "application/json");
-
-     res.status(err.code).send(jsonAnswer);
-   
-  } else if (err instanceof nonSafeEnviornment) {
-
-     const jsonAnswer = JSON.stringify({ message: err.message});
-
-     res.header("Content-Type", "application/json");
-
-     res.status(err.code).send(jsonAnswer);
-  } else if (err instanceof unregisteredUser) {
-
-     const jsonAnswer = JSON.stringify({ message: err.message});
-
-     res.header("Content-Type", "application/json");
-
-     res.status(err.code).send(jsonAnswer);
-  } else if (err instanceof jwtError) {
-
-     const jsonAnswer = JSON.stringify({ message: err.message});
-
-     res.header("Content-Type", "application/json");
-
-     res.status(err.code).send(jsonAnswer);
+  if (err instanceof ApiError) {
+    sendErrorResponse(res, err.code, err.message);
+  } else if (isJsonParseError(err)) {
+    sendErrorResponse(res, 400, "Invalid JSON body.");
+  } else if (isPostgresError(err) && err.code === "23505") {
+    sendErrorResponse(res, 409, "A record with that value already exists.");
+  } else if (isPostgresError(err) && ["23502", "23514"].includes(err.code)) {
+    sendErrorResponse(res, 400, "Request violates a database constraint.");
   } else {
-    res.status(500).json({ error: "Internal server error" });
+    console.error(err);
+    sendErrorResponse(res, 500, "Internal server error");
   }
-
-     
 }
+
+export const errorHandeler = errorHandler;

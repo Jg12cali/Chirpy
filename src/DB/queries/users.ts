@@ -2,6 +2,8 @@ import { db } from "../index.js";
 import { NewUser, User, users } from "../schema.js";
 import { eq } from "drizzle-orm";
 
+type updatingUser = Pick<User, "id" | "email" | "hashed_password">;
+
 export async function createUser(user: NewUser): Promise<User | undefined> {
   const [result] = await db
     .insert(users)
@@ -12,19 +14,22 @@ export async function createUser(user: NewUser): Promise<User | undefined> {
 }
 
 export async function getUserById(userId: string) {
-  const [result] = await db
-    .select()
-    .from(users)
-    .where(eq(users.id, userId));
+  const [result] = await db.select().from(users).where(eq(users.id, userId));
   return result;
 }
-
 
 export async function getUserByEmail(email: string) {
-  const [result] = await db
-    .select()
-    .from(users)
-    .where(eq(users.email, email));
+  const [result] = await db.select().from(users).where(eq(users.email, email));
   return result;
 }
 
+export async function updateUserCreds(user: updatingUser): Promise<User> {
+  const { id, ...updates } = user;
+
+  const [result] = await db
+    .update(users)
+    .set(updates)
+    .where(eq(users.id, id))
+    .returning();
+  return result;
+}

@@ -5,12 +5,19 @@ loadEnvFile();
 
 const dbURL = process.env.DB_URL;
 
+const secret = process.env.SECRET;
+
 if (!dbURL) {
   throw new Error("DB_URL is required");
 }
 
+if (!secret) {
+  throw new Error("Secret is required");
+}
+
 export type APIConfig = {
   fileserverHits: number;
+  secret: string;
 };
 
 export type DBConfig = {
@@ -26,6 +33,7 @@ export type Config = {
 export const config: Config = {
   api: {
     fileserverHits: 0,
+    secret,
   },
   db: {
     url: dbURL,
