@@ -15,7 +15,6 @@ export function incrementFileserverHits(configOb: APIConfig) {
 export function writeMetrics(configOb: APIConfig) {
   return function (req: Request, res: Response, next: NextFunction) {
     res.send(`Hits: ${configOb.fileserverHits}`);
-    next();
   };
 }
 
@@ -23,7 +22,6 @@ export function resetMetrics(configOb: APIConfig) {
   return function (req: Request, res: Response, next: NextFunction) {
     configOb.fileserverHits = 0;
     res.send();
-    next();
   };
 }
 

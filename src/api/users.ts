@@ -3,6 +3,7 @@ import {
   createUser,
   getUserByEmail,
   updateUserCreds,
+  updateChirpyRedStatus,
 } from "../DB/queries/users.js";
 import type { User } from "../DB/schema.js";
 import { badInput } from "./errors.js";
@@ -166,11 +167,43 @@ export async function updateUserCredentials(req: Request, res: Response) {
 
   const hash = await hashPassword(newPassword);
 
-  const { hashed_password, ...updatedUser } = await updateUserCreds({
+  const updatedUserWithPassword = await updateUserCreds({
     email: newEmail,
     id: userID,
     hashed_password: hash,
   });
 
+  if (!updatedUserWithPassword) {
+    throw new badInput("User not found.", 404);
+  }
+
+  const { hashed_password, ...updatedUser } = updatedUserWithPassword;
+
   res.status(200).json(updatedUser);
+}
+
+export async function polkaWebHookHandler(req: Request, res: Response) {
+  if (!req.body) {
+    throw new badInput("Request body is required.", 400);
+  }
+
+  const { event, data } = req.body;
+
+  if (!event) {
+    throw new badInput("Event property is required.", 400);
+  } else if (event !== "user.upgraded") {
+    res.status(204).send();
+  } else if (!data) {
+    throw new badInput("Data property is required.", 400);
+  } else if (!data.userId) {
+    throw new badInput("User ID property is required.", 400);
+  } else {
+    const updatedUser = await updateChirpyRedStatus(data.userId);
+
+    if (!updatedUser) {
+      throw new badInput("The provided user does not exist.", 404);
+    }
+
+    res.status(204).send();
+  }
 }

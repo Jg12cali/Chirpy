@@ -6,6 +6,7 @@ import {
   timestamp,
   varchar,
   uuid,
+  boolean,
 } from "drizzle-orm/pg-core";
 
 export const MIN_EMAIL_LENGTH = 5;
@@ -24,6 +25,7 @@ export const users = pgTable(
     hashed_password: varchar("hashed_password", { length: 255 })
       .default("unset")
       .notNull(),
+    is_chirpy_red: boolean("is_chirpy_red").default(false),
   },
   (table) => [
     check(
@@ -50,6 +52,7 @@ export const chirps = pgTable("chirps", {
 });
 
 export type NewChirp = typeof chirps.$inferInsert;
+export type Chirp = typeof chirps.$inferSelect;
 
 export const refresh_tokens = pgTable("refresh_tokens", {
   token: text("token").primaryKey(),
@@ -68,3 +71,4 @@ export const refresh_tokens = pgTable("refresh_tokens", {
 });
 
 export type Newtokenrow = typeof refresh_tokens.$inferInsert;
+export type RefreshToken = typeof refresh_tokens.$inferSelect;

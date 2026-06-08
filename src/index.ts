@@ -19,6 +19,7 @@ import {
   revoke,
   userLogIn,
   updateUserCredentials,
+  polkaWebHookHandler,
 } from "./api/users.js";
 import { getBearerToken } from "./api/auth.js";
 
@@ -61,6 +62,8 @@ app.post("/api/revoke", getBearerToken, revoke);
 app.put("/api/users", getBearerToken, updateUserCredentials);
 
 app.delete("/api/chirps/:chirpId", getBearerToken, eraseChirp);
+
+app.post("/api/polka/webhooks", polkaWebHookHandler);
 
 app.use(errorHandler);
 

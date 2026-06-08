@@ -13,17 +13,19 @@ export async function createUser(user: NewUser): Promise<User | undefined> {
   return result;
 }
 
-export async function getUserById(userId: string) {
+export async function getUserById(userId: string): Promise<User | undefined> {
   const [result] = await db.select().from(users).where(eq(users.id, userId));
   return result;
 }
 
-export async function getUserByEmail(email: string) {
+export async function getUserByEmail(email: string): Promise<User | undefined> {
   const [result] = await db.select().from(users).where(eq(users.email, email));
   return result;
 }
 
-export async function updateUserCreds(user: updatingUser): Promise<User> {
+export async function updateUserCreds(
+  user: updatingUser,
+): Promise<User | undefined> {
   const { id, ...updates } = user;
 
   const [result] = await db
@@ -33,3 +35,18 @@ export async function updateUserCreds(user: updatingUser): Promise<User> {
     .returning();
   return result;
 }
+
+export async function updateChirpyRedStatus(
+  userId: string,
+): Promise<User | undefined> {
+  const updates = { is_chirpy_red: true };
+
+  const [result] = await db
+    .update(users)
+    .set(updates)
+    .where(eq(users.id, userId))
+    .returning();
+  return result;
+}
+
+// Callers should check that a user was returned before reading is_chirpy_red.

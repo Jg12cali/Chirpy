@@ -71,6 +71,13 @@
       "when": 1780775122539,
       "tag": "0009_free_bushwacker",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1780854729694,
+      "tag": "0010_premium_glorian",
+      "breakpoints": true
     }
   ]
 }
