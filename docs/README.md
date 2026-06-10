@@ -1,6 +1,6 @@
 # Chirpy API Docs
 
-Chirpy is a small social posting API for creating users, logging in, posting short chirps, filtering and sorting chirps, and managing user upgrades through a Polka webhook.
+Chirpy is a social posting API for creating users, logging in, posting short chirps, filtering and sorting chirps, and managing user upgrades through a Polka webhook.
 
 The API is built around a few core resources:
 
