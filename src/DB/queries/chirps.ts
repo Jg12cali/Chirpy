@@ -11,8 +11,17 @@ export async function insertChirp(chirp: NewChirp): Promise<Chirp | undefined> {
   return result;
 }
 
-export async function getChirps(): Promise<Chirp[]> {
+export async function getAllChirps(): Promise<Chirp[]> {
   const result = await db.select().from(chirps).orderBy(asc(chirps.createdAt));
+  return result;
+}
+
+export async function getChirpsByUserId(userId: string): Promise<Chirp[]> {
+  const result = await db
+    .select()
+    .from(chirps)
+    .where(eq(chirps.userId, userId))
+    .orderBy(asc(chirps.createdAt));
   return result;
 }
 

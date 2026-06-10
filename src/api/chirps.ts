@@ -1,9 +1,10 @@
 import type { Request, Response } from "express";
 import {
   insertChirp,
-  getChirps,
+  getAllChirps,
   getChirp,
   deleteChirp,
+  getChirpsByUserId,
 } from "../DB/queries/chirps.js";
 import { getUserById } from "../DB/queries/users.js";
 import { badInput, unregisteredUser } from "./errors.js";
@@ -63,13 +64,19 @@ export async function createChirp(req: Request, res: Response) {
 }
 
 export async function fetchChirps(req: Request, res: Response) {
-  const chirps = await getChirps();
+  const sort = req.query.sort === "desc" ? "desc" : "asc";
+  const authorID = req.query.authorID;
 
-  res.header("Content-Type", "application/json");
+  const chirps = authorID
+    ? await getChirpsByUserId(authorID as string)
+    : await getAllChirps();
 
-  const jsonAnswer = JSON.stringify(chirps);
+  const sortedChirps =
+    sort === "asc"
+      ? chirps.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      : chirps.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
-  res.status(200).send(jsonAnswer);
+  res.status(200).json(sortedChirps);
 }
 
 export async function fetchChirp(req: Request, res: Response) {
@@ -84,11 +91,7 @@ export async function fetchChirp(req: Request, res: Response) {
   if (!chirp)
     throw new badInput("The chirp you are looking for does not exist.", 404);
 
-  res.header("Content-Type", "application/json");
-
-  const jsonAnswer = JSON.stringify(chirp);
-
-  res.status(200).send(jsonAnswer);
+  res.status(200).json(chirp);
 }
 
 export async function eraseChirp(req: Request, res: Response) {

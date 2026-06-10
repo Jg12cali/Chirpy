@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import type { JwtPayload } from "jsonwebtoken";
 import type { Request, Response, NextFunction } from "express";
 import crypto from "node:crypto";
-import { jwtError } from "./errors.js";
+import { jwtError, apiKeyError } from "./errors.js";
 
 export async function hashPassword(password: string) {
   return await argon2.hash(password);
@@ -72,4 +72,25 @@ export function getBearerToken(
 
 export function makeRefreshToken() {
   return crypto.randomBytes(256).toString("hex");
+}
+
+export function getAPIKey(req: Request, res: Response, next: NextFunction) {
+  const authorization = req.get("authorization");
+
+  if (!authorization) {
+    throw new apiKeyError("Authorization header is required.", 401);
+  }
+
+  const [scheme, token] = authorization.split(" ");
+
+  if (scheme !== "ApiKey" || !token) {
+    throw new apiKeyError(
+      "Authorization header must be in ApiKey token format.",
+      401,
+    );
+  }
+
+  res.locals.apiKey = token;
+
+  next();
 }

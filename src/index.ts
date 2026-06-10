@@ -21,7 +21,7 @@ import {
   updateUserCredentials,
   polkaWebHookHandler,
 } from "./api/users.js";
-import { getBearerToken } from "./api/auth.js";
+import { getAPIKey, getBearerToken } from "./api/auth.js";
 
 const migrationClient = postgres(config.db.url, { max: 1 });
 await migrate(drizzle(migrationClient), config.db.migrationConfig);
@@ -63,7 +63,7 @@ app.put("/api/users", getBearerToken, updateUserCredentials);
 
 app.delete("/api/chirps/:chirpId", getBearerToken, eraseChirp);
 
-app.post("/api/polka/webhooks", polkaWebHookHandler);
+app.post("/api/polka/webhooks", getAPIKey, polkaWebHookHandler);
 
 app.use(errorHandler);
 

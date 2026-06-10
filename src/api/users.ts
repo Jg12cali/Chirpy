@@ -22,11 +22,22 @@ import {
 } from "../DB/queries/refresh_tokens.js";
 import { MIN_EMAIL_LENGTH, MIN_PASSWORD_LENGTH } from "../DB/schema.js";
 
-type CleansedUser = Omit<User, "hashed_password">;
+type CleansedUser = Omit<User, "hashed_password" | "is_chirpy_red"> & {
+  isChirpyRed: boolean;
+};
 type LoginUserResponse = CleansedUser & {
   authToken: string;
   refreshToken: string;
 };
+
+function cleanseUser(user: User): CleansedUser {
+  const { hashed_password, is_chirpy_red, ...userWithoutPrivateFields } = user;
+
+  return {
+    ...userWithoutPrivateFields,
+    isChirpyRed: is_chirpy_red ?? false,
+  };
+}
 
 export async function createUsers(req: Request, res: Response) {
   if (!req.body) {
@@ -65,9 +76,7 @@ export async function createUsers(req: Request, res: Response) {
     throw new badInput("A user with that email already exists.", 409);
   }
 
-  const { hashed_password, ...userWithoutPassword } = newUser;
-
-  res.status(200).json(userWithoutPassword);
+  res.status(200).json(cleanseUser(newUser));
 }
 
 export async function userLogIn(req: Request, res: Response) {
@@ -100,9 +109,8 @@ export async function userLogIn(req: Request, res: Response) {
 
   await insertToken({ userId: user.id, token: refreshToken });
 
-  const { hashed_password, ...userWithoutPassword } = user;
   const cleansedUser: LoginUserResponse = {
-    ...userWithoutPassword,
+    ...cleanseUser(user),
     authToken,
     refreshToken,
   };
@@ -177,12 +185,14 @@ export async function updateUserCredentials(req: Request, res: Response) {
     throw new badInput("User not found.", 404);
   }
 
-  const { hashed_password, ...updatedUser } = updatedUserWithPassword;
-
-  res.status(200).json(updatedUser);
+  res.status(200).json(cleanseUser(updatedUserWithPassword));
 }
 
 export async function polkaWebHookHandler(req: Request, res: Response) {
+  if (res.locals.apiKey !== config.api.polkaKey) {
+    throw new badInput("Invalid API key.", 401);
+  }
+
   if (!req.body) {
     throw new badInput("Request body is required.", 400);
   }

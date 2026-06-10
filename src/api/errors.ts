@@ -49,6 +49,13 @@ export class jwtError extends ApiError {
   }
 }
 
+export class apiKeyError extends ApiError {
+  constructor(message: string, code: ErrorCode) {
+    super(message, code);
+  }
+}
+
+
 export function errorHandler(
   err: Error,
   req: Request,
